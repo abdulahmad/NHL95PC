@@ -710,11 +710,14 @@ void pads4_replay_draw(void)
     }
 }
 
-/* DrawRinkSideObjects' SortIndices (the depth order of its three stars): then pads 3 and 4's */
+/* DrawRinkSideObjects' SortIndices (the depth order of its three stars): then pads 3 and 4's. SortIndices takes its three
+ * arguments on the stack (count, indices, keys), so they are pushed again below the thunk's return address: calling it
+ * straight from here would give it that return address as its count, and it sorted far past the stack (the replay crash) */
 __attribute__((naked)) static void rp_thunk(void)
 {
     __asm__ volatile(
-        "call " SYM("SortIndices") "\n\t"
+        "pushl 12(%esp)\n\tpushl 12(%esp)\n\tpushl 12(%esp)\n\t"
+        "call " SYM("SortIndices") "\n\tadd $12, %esp\n\t"
         "pushal\n\tcall " SYM("pads4_replay_draw") "\n\tpopal\n\tret");
 }
 
