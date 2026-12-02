@@ -43,6 +43,7 @@ static void ob_gl_quit(void) {}
 static void ob_gl_set_vsync(int on) { (void)on; }
 static void ob_gl_set_target(int w, int h) { (void)w; (void)h; }
 static void ob_gl_osd_set(const char *l1, const char *l2, const char *l3) { (void)l1; (void)l2; (void)l3; }
+static void ob_gl_layer(const uint32_t *argb, int w, int h) { (void)argb; (void)w; (void)h; }
 #endif
 
 /* The look Overbar draws this screen with: the game's settings are mirrored into the Overbar host (overbar_capture_host), and Overbar's
@@ -861,9 +862,10 @@ static int screen_present(void)
         px = n; cap = (long)ww * wh;
     }
     ob_screen_draw(px, ww, wh, ww);
-    if (overbar_client_open()) overbar_client_draw(px, ww, wh, ww);
+    if (overbar_client_open() && !ob_plat_overlay_layered()) overbar_client_draw(px, ww, wh, ww);
     if (use_gl) {
         ob_gl_set_target(ww, wh);
+        ob_gl_layer(ob_plat_overlay_layer(ww, wh), ww, wh);    /* the vector overlay over the window */
         ob_gl_render(win, ob_screen_look(), OB_CLASS_HIRES, px, ww, wh, 0, 0, ww, wh);
     } else {
         if (!stex || sw != ww || sh != wh) {
@@ -877,6 +879,8 @@ static int screen_present(void)
         SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
         SDL_RenderClear(ren);
         SDL_RenderCopy(ren, stex, 0, 0);
+        ob_plat_overlay_render(ren, ww, wh);
+        ob_plat_test_dump(ren);
         SDL_RenderPresent(ren);
     }
     return 1;
@@ -928,7 +932,7 @@ void video_present(void)
             title_refresh();
         }
     }
-    if (overbar_client_open()) overbar_client_draw(argb, w, h, w);
+    if (overbar_client_open() && !ob_plat_overlay_layered()) overbar_client_draw(argb, w, h, w);   /* else the vector overlay over the window */
     if (port_sides_is_open()) port_sides_draw(argb, w, h, w);
     if (ob_plat_osk_is_open()) ob_plat_osk_draw(argb, w, h, w);
     dump_frame(w, h);                       /* after the overlay, so NHL95_DUMP shows Season */
@@ -945,6 +949,7 @@ void video_present(void)
                 ob_class cls;
                 const ob_look *lk = cur_look(w, &cls);
                 ob_gl_set_target(dw, dh);
+                ob_gl_layer(ob_plat_overlay_layer(ww, wh), ww, wh);
                 ob_gl_render(win, lk, cls, argb, w, h, vx * dw / ww, (wh - vy - vh) * dh / wh, vw * dw / ww, vh * dh / wh);
             }
         } else {
@@ -966,6 +971,8 @@ void video_present(void)
             }
             if (rtex && px && rw == pw && rh == ph) { SDL_UpdateTexture(rtex, 0, px, pw * 4); SDL_RenderCopy(ren, rtex, 0, &dst); }
             else { SDL_UpdateTexture(tex, 0, argb, w * 4); SDL_RenderCopy(ren, tex, 0, &dst); }
+            {   int ww, wh; client_size(&ww, &wh); ob_plat_overlay_render(ren, ww, wh); }
+            ob_plat_test_dump(ren);
             SDL_RenderPresent(ren);
         }
     }

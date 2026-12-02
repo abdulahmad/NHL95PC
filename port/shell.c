@@ -78,6 +78,8 @@ SDL_Window *shell_open(const char *title, int w, int h, int gl)
     hk.window_only = 1;
     hk.gl = gl;
     hk.no_pads = 1;
+    hk.game_name = "NHL 95";                  /* the vector overlay (Overbar's style C), drawn over the window */
+    hk.game_platform = "For MS-DOS";
     hk.present = video_present;
     hk.changed = overbar_client_apply;
     hk.action = hook_action;
