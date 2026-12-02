@@ -16,7 +16,8 @@
  *
  * Host / Connect opens a room at once (port_season_bind_net), so overlay Pick / Sync have the socket before a
  * game. PlayGame of a new exhibition, season, or playoff (handle < 0, gamemode 0/1/2) shows Overbar's select-sides
- * screen (every connected controller; the same module online) and then begins a match in that room. A loaded game
+ * screen (every connected controller; the same module online) and then begins a match in that room. A local game shows it
+ * earlier, on entry to PreGameScreen, so the sides are picked before the scouting report. A loaded game
  * stays local. A season game vs the computer or two humans on this machine stays local even if the room is up.
  * Two humans on different machines (C vs D) play in the room: each controls their team; a watching host
  * only forwards. The match ends with PlayGame; the season room lasts until Leave.
@@ -70,7 +71,7 @@ extern uint8_t SortCords[], hmtmstruct[], hmlinetab[], awlinetab[];
 extern uint16_t gameclock, clockticks, gsp, lj1, lj2, Crowdlevel;
 extern char SampleInputTick[], joyq_peek[], joyq_pop[], joyq_flush[], RunGameFrames[], PlayGame[], PaSpeechBusy[], SpeechBusy[];
 extern char Crowd_Noise[], IntermissionPC[], ThreeStarsLoop[], ReadJoy1[], ReadJoy2[], ReadControllerPad[], ReadHotKeys[], ReadJoyRaw[];
-extern char InitGameSummary[];
+extern char InitGameSummary[], PreGameScreen[];
 
 #define RJ1_SITE 0x48205u           /* PreGameIntro_frameloop: call ReadJoy1 (a button skips the intro / the three stars) */
 #define RJ2_SITE 0x4822Fu           /* call ReadJoy2 */
@@ -85,7 +86,7 @@ volatile const char *nh_where = "";     /* what the game thread does under nh_lo
 volatile int nh_rb, nh_quiet;           /* rollback is on in this session; a replay is running (nothing is shown) */
 static volatile int nh_due;             /* rollback: records the timer says are due, not yet made */
 void *nh_peek_cont, *nh_pop_cont, *nh_flush_cont, *nh_rgf_cont, *nh_pg_cont, *nh_pab_cont, *nh_spb_cont, *nh_crowd_cont,
-     *nh_inter_cont, *nh_tsl_cont, *nh_sit_cont, *nh_readjoy1, *nh_readjoy2;
+     *nh_inter_cont, *nh_tsl_cont, *nh_sit_cont, *nh_readjoy1, *nh_readjoy2, *nh_pre_cont;
 
 static SDL_mutex *nh_lock;
 static ob_net *nh_net;                  /* the hockey match (same object as the season room) */
@@ -796,6 +797,31 @@ static int room_open(char *err, int err_size)
     return nh_net ? 0 : -1;
 }
 
+/* a new game that stays on this machine: no session armed and no room, or a season game in a room that is not an online one */
+static int nh_local_game(void)
+{
+    return (!nh_armed && !nh_room) || (gamemode == 2 && nh_room && !port_season_want_online());
+}
+
+/* select sides was shown on entry to PreGameScreen (the scouting report) and its PlayGame has not come yet */
+static int nh_sides_early;
+
+/* PreGameScreen(home, visitors): the game thread, before the scouting report of a new game. A local game picks its sides
+ * here, so the report and its line editor come after them; online play keeps them at PlayGame, after the room's lobby */
+void nh_pregame_enter(void)
+{
+    nh_sides_early = 0;
+    if (!nh_ok || nh_armed || nh_selftest || st_phase || getenv("NHL95_SNAPTEST") || !nh_local_game()) return;
+    port_sides_wait();
+    nh_sides_early = 1;
+}
+
+/* PreGameScreen returned: bit 2 (4) is "no game" (the desk and the league skip PlayGame), so the early sides are dropped */
+void nh_pregame_exit(int r)
+{
+    if (r & 4) nh_sides_early = 0;
+}
+
 /* PlayGame(&saved game handle): the game thread, before the game is loaded */
 void nh_playgame_enter(int32_t *handle)
 {
@@ -804,7 +830,8 @@ void nh_playgame_enter(int32_t *handle)
     const nh_settings *theirs;
     size_t size = 0;
     uint32_t my_dev = ctl1dev;
-    int st;
+    int st, early = nh_sides_early;
+    nh_sides_early = 0;
     if (nh_ok && !nh_armed && !nh_selftest && !st_phase && getenv("NHL95_SNAPTEST") && *handle < 0 && gamemode == 0) {
         fprintf(stderr, "snaptest: a game with records of its own; state at record %u, back at %u\n", ST_SAVE, ST_BACK);
         save_local();
@@ -823,8 +850,8 @@ void nh_playgame_enter(int32_t *handle)
         return;                                     /* loaded games stay local; the room stays */
     }
     if (!nh_armed && !nh_room) {
-        port_sides_wait();                          /* local: Overbar's select-sides, every connected controller */
-        return;
+        if (!early) port_sides_wait();              /* local: Overbar's select-sides, every connected controller (shown already */
+        return;                                     /* before the scouting report when the game came through PreGameScreen) */
     }
     if (gamemode != 0 && gamemode != 1 && gamemode != 2) {
         snprintf(nh_why, sizeof nh_why, "online play starts with a new exhibition, season, or playoff game");
@@ -832,7 +859,7 @@ void nh_playgame_enter(int32_t *handle)
     }
     /* a room does not make A vs CPU / A vs B an online game */
     if (gamemode == 2 && nh_room && !port_season_want_online()) {
-        port_sides_wait();
+        if (!early) port_sides_wait();
         return;
     }
     if (my_dev != 1 && my_dev != 2 && my_dev != 4 && my_dev != 8 && my_dev != 0 && my_dev != 0x10) {
@@ -1068,6 +1095,14 @@ __attribute__((naked)) static void pg_entry(void)        /* PlayGame(eax): aroun
         "2:\n\tpushal\n\tcall " SYM("nh_playgame_exit") "\n\tpopal\n\tret");
 }
 
+__attribute__((naked)) static void pre_entry(void)       /* PreGameScreen(eax, edx), the scouting report: arguments in registers only */
+{
+    __asm__ volatile(
+        "pushal\n\tcall " SYM("nh_pregame_enter") "\n\tpopal\n\t"
+        "pushl $2f\n\tpushl $0x6A0\n\tjmp *" SYM("nh_pre_cont") "\n"
+        "2:\n\tpushal\n\tpushl %eax\n\tcall " SYM("nh_pregame_exit") "\n\taddl $4, %esp\n\tpopal\n\tret");
+}
+
 __attribute__((naked)) static void pab_entry(void)       /* PaSpeechBusy */
 {
     __asm__ volatile(
@@ -1223,6 +1258,10 @@ void netplay_install(void)
     patch_jmp(IntermissionPC, inter_entry);
     patch_jmp(ThreeStarsLoop, tsl_entry);
     patch_jmp(SampleInputTick, sit_entry);
+    if (entry_is(PreGameScreen, 0x6A0)) {               /* (without it select sides stays at PlayGame, after the report) */
+        nh_pre_cont = PreGameScreen + 5;
+        patch_jmp(PreGameScreen, pre_entry);
+    } else fprintf(stderr, "PreGameScreen is not the expected code: select sides comes after the scouting report\n");
     set_call(RJ1_SITE, rj1_stub);
     set_call(RJ2_SITE, rj2_stub);
     nh_ok = 1;

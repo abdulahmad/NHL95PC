@@ -241,8 +241,8 @@ keeps running (IRQ 0 is raised) and this machine's pad reads as nothing; the sou
 * The identity both machines must have: the build (`git describe`), the sound device (`sounddev`) and `musicon` (several game routines draw
   random numbers or wait only with digital sound). The game's data files are not part of it: rosters that differ show as a desync at once.
 
-**Select sides.** Overbar's one screen (`overbar/sides.h`, hooked in `port/sides.c`) opens on PlayGame of a new exhibition, season, or playoff,
-local and online. Keyboard is device 0, the mouse is device 16, and every SDL controller is 1 + its index. Left / Right pick Away or Home; the mouse row is dragged onto Away, the middle, or Home. OK readies a device, the host's OK starts.
+**Select sides.** Overbar's one screen (`overbar/sides.h`, hooked in `port/sides.c`) opens for a new exhibition, season, or playoff game,
+local and online: a local game shows it on entry to PreGameScreen, before the scouting report; online play shows it on PlayGame, after the room's lobby. Keyboard is device 0, the mouse is device 16, and every SDL controller is 1 + its index. Left / Right pick Away or Home; the mouse row is dragged onto Away, the middle, or Home. OK readies a device, the host's OK starts.
 Devices left in the middle do not play. The seat table writes `ctl1*` / `ctl2*` (95 PC has two slots). Online the host's model is the only one
 that changes; guests send devices and presses as `OB_NET_TYPE_SIDES`. `NHL95_NOSIDES=1` keeps the DOS controls dialog's assignment.
 
