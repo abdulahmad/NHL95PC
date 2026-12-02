@@ -2,3 +2,13 @@
 #   OLD NEW [{key=value,...}] evidence text
 # A line starting with # is a comment. Lane PRs append lines here and do not rename in the tree.
 # The progress workflow applies this file and then leaves only this header.
+SPAsweep SPAsweepchk HOCKEY.EXE SPA name string "sweepchk" (0x109030 table, SPAtab order) at SPAtab word 0x589; 94G SPAsweepchk; NHL9X Studio frames95pc.asm
+SPAholdchkair SPAHold HOCKEY.EXE SPA name string "hold" at SPAtab word 0x639; 94G SPAHold (player trying to hold); NHL9X Studio frames95pc.asm
+SPAholdchk SPAhook HOCKEY.EXE SPA name string "hook" at SPAtab word 0x873; 94G SPAhook (player hooking, also a hold animation); NHL9X Studio frames95pc.asm
+SPArefglidesig SPAarmupglide HOCKEY.EXE SPA name string "armupglide" at SPAtab word 0xB4B; NHL9X Studio frames95pc.asm
+SPArefskatesig SPAarmupskate HOCKEY.EXE SPA name string "armupskate" at SPAtab word 0xB63; NHL9X Studio frames95pc.asm
+SPArefstopsig SPAarmupstop HOCKEY.EXE SPA name string "armupstop" at SPAtab word 0xBDB; NHL9X Studio frames95pc.asm
+SPAblockslide SPAblockleft HOCKEY.EXE SPA name string "blockleft" at SPAtab word 0x13C5; NHL9X Studio frames95pc.asm
+SPAblockslide2 SPAblockright HOCKEY.EXE SPA name string "blockright" at SPAtab word 0x141D; NHL9X Studio frames95pc.asm
+SPAblockhigh SPAblockfront HOCKEY.EXE SPA name string "blockfront" at SPAtab word 0x1475; NHL9X Studio frames95pc.asm
+SPAblocklow SPAblockknee HOCKEY.EXE SPA name string "blockknee" at SPAtab word 0x14AD; NHL9X Studio frames95pc.asm
