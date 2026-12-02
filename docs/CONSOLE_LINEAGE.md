@@ -36,8 +36,8 @@ it but the logic wasn't traced. Written 2026-11-24.
 | Penalty shots | New | Same idea | Same idea |
 | Shootout | Same (none) | Missing on 95 PC | Missing on 95 PC |
 | Goalie poke check | New | Same idea as 94S | Same idea as 95S |
-| Goalie knee hold | New | 95 PC only | 95 PC only |
-| Goalie falls | New | 95 PC only | Same (two of three) |
+| Goalie knee hold | New | Same idea as 94S (not in 94G) | Same idea as 95S (not in 95G) |
+| Goalie falls | New | Same idea as 94S (not in 94G) | 95S same idea; 95G has two of the three names, pairing not judged |
 | Manual goalie | Same | Missing on 95 PC | Missing on 95 PC |
 | More than 2 players | Same (none) | Missing on 95 PC | Different |
 | Penalties | Adds 4 | Different | Different |
@@ -76,7 +76,7 @@ it but the logic wasn't traced. Written 2026-11-24.
   (src/engine/puckphys/Findhittype.c) for forehand / backhand. `OneTimerChk` and `asspassrec` call it as in 94 PC.
 - **vs 94 PC: same.** 94 PC has the same `assonetimer` with `Findhittype` (NHL94PC src/engine/input.asm).
 - **vs 94 SNES: same design.** 94S's `asspassrec` picks the forehand or backhand one-timer with `Findhittype`
-  (src/routines/logic/assignments/asspassrec.asm: `SPAonetimerf` / `SPAonetimerb`).
+  (src/routines/logic/assignments/asspassrec.asm: `SPAonetimef` / `SPAonetimeb`).
 - **vs 95 consoles:** not compared.
 
 ## Fake one-timer
@@ -210,13 +210,20 @@ each bit: not confirmed in code.
 ## Goalie AI and animations
 
 - **Poke check, 95 PC:** `assgoalie` (src/engine/goalie/assgoalie.c) plays `SPAgoaliepoke` when the puck carrier is
-  within 0x23 and a random byte is under 10. **vs 94 PC: new.** **vs 94S and 95S: same idea** (their `assgoalie` has
-  `SPAgpoke`; the likeness is inferred). **vs 94G and 95G:** missing there.
+  within 0x23 and a random byte is under 10. **vs 94 PC: new.** **vs 94S and 95S: same idea.** 94S's `assgoalie`
+  starts the poke when an opponent has the puck within $23 and waits $F0 frames before the next one; 94S calls it
+  `SPAgoaliepoke` (renamed from `SPAgpoke` to the 95 PC name, 2 Dec 2026), 95S still calls it `SPAgpoke`.
+  **vs 94G and 95G:** missing there.
 - **Knee hold, 95 PC:** `assgoalie` holds the puck on the knee when an attacker is close (`SPAgokneehold`,
-  `SPAgoalieknee`). **vs 94 PC: new. vs the consoles: 95 PC only.**
+  `SPAgoalieknee`). **vs 94 PC: new. vs 94S: same idea.** 94S's `assgoalie` holds the puck for 90 ticks when an opponent
+  is within $14, as `SPAgokneehold` (renamed from `SPAgcover`); `SPAgoalieknee` is its 20-tick copy (renamed from
+  `SPAgcover2`) and nothing sets it. **vs 95S: same idea** (`SPAgcover` there; no `SPAgcover2`). **vs 94G and 95G:** none.
 - **Falls on hard shots, 95 PC:** `puckgoalie` (57096, src/engine/puckphys/puckgoalie.c) picks from the `gofallback` ..
   `gofallstick` range on hard shots (`SPAgofallback`, `SPAgofallglove`, `SPAgofallstick`). **vs 94 PC: new. vs 95G:
-  same for the first two** (same names in 95G); `gofallstick` is 95 PC only.
+  same for the first two** (same names in 95G): the pairing of 95G's `SPAgofallback` / `SPAgofallglove` with these is
+  not judged here. **vs 94S: same idea for all three.** 94S's save list (`assgoalie_list` 6 / 7 / 8) is `SPAgofallstick`,
+  `SPAgofallglove`, `SPAgofallback` (renamed from `SPAgsprawlr`, `SPAgsprawll`, `SPAgbutterfly`), the slots 95 PC
+  has in `goaliesave_saveanim_m2` (7 / 8 / 9). **vs 95S:** the same three under the old 94S names.
 - **Wall animations:** `SPAgwallleft` / `SPAgwallright` are still in the SPA list (Data). **vs 94 PC and 94S: same.**
 - **94G's goalie animations** (`SPAghighl/r`, `SPAgslambot/top`, `SPAgstick2l/r`) are in neither PC game's SPA list.
 - How often the CPU goalie's poke check and knee hold fire wasn't measured.
@@ -413,8 +420,9 @@ The groups below are 95 PC's animations that 94 PC doesn't have, plus 94G's that
 | Group | Animations | Matches |
 |---|---|---|
 | New, also in 94G / 94S / 95G / 95S | `SPAbenchcheckl/r`, `SPAboardfront/back/left/right`, `SPAcrosscheck` | 94 |
-| New, also in 95G | `SPAfakeshotf/b`, `SPAgofallback`, `SPAgofallglove` | 95 |
-| New, 95 PC only | `SPAblockfront/knee/left/right`, `SPAfakeonetimef/b`, `SPAgoalieknee`, `SPAgoaliepoke`, `SPAgofallstick`, `SPAgokneehold`, `SPArefelbow`, `SPArefhistick`, `SPArefpenshot` | none (the poke check matches 94S `SPAgpoke` in purpose, not by name) |
+| New, also in 95G | `SPAfakeshotf/b`, `SPAgofallback`, `SPAgofallglove` (also in 94S; 95G's pairing not judged) | 95 |
+| New, also in 94S (and 95S, which has them under older names; 94S uses the 95 PC names since 2 Dec 2026) | `SPAgoalieknee`, `SPAgoaliepoke`, `SPAgofallstick`, `SPAgokneehold` (and `SPAgofallback`, `SPAgofallglove` above) | 94 console goalie, 95S |
+| New, 95 PC only | `SPAblockfront/knee/left/right`, `SPAfakeonetimef/b`, `SPArefelbow`, `SPArefhistick`, `SPArefpenshot` | none |
 | In 94G but in neither PC game | `SPAghighl/r`, `SPAgslambot/top`, `SPAgstick2l/r`, `SPAinjuryfall` | — |
 
 ## Skating and shooting physics
