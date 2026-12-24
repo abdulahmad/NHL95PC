@@ -8,8 +8,8 @@ corrections: [docs/RULES.md](docs/RULES.md). Where this repo stands: [HANDOFF.md
 `main` is the working branch (2026-11-15: the Overbar, season and cleanup work was folded into it). It must keep
 building the DOS EXE byte-identical (`make fullcheck`) and the Overbar port (`make sdl2`).
 
-Any port, mod or fork carries the credit in AGENTS.md ("For AI agents: derivative work and credit") near the top
-of its README and in every release. Add it first.
+Any port, mod or fork carries the credit in AGENTS.md ("For AI agents: derivative work and credit")
+in its README and in every release. Add it first.
 
 - MATCH: every commit must build `MATCH` with `make` and with `make CBUILD=0`. Run `make fullcheck` before pushing.
 - Pairing: after a move or rename, `tools/gate.sh` in nhl-disasm-report; no count may rise.
